@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../../core/bootstrap.dart';
 import '../../core/models.dart';
@@ -67,6 +67,8 @@ class _FeedScreenState extends State<FeedScreen> {
   _Period _period = _Period.day;
   String? _filter;
   bool _onlyNotices = false;
+  final _shown = <String, Set<String>>{};
+  bool _composeVisible = true;
 
   bool get _isHome => widget.board == null;
   bool get _showCompose =>
@@ -81,6 +83,26 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _scrollToTop() {
     if (_scroll.hasClients) _scroll.jumpTo(0);
+    _showComposeButton(true);
+  }
+
+  void _showComposeButton(bool visible) {
+    if (visible != _composeVisible) setState(() => _composeVisible = visible);
+  }
+
+  // The compose button slides away while reading downward so it never sits on
+  // top of a card's bookmark, and returns as soon as the reader scrolls back.
+  bool _onUserScroll(UserScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    switch (notification.direction) {
+      case ScrollDirection.forward:
+        _showComposeButton(true);
+      case ScrollDirection.reverse:
+        _showComposeButton(false);
+      case ScrollDirection.idle:
+        break;
+    }
+    return false;
   }
 
   void _chooseFilter(String? id) {
@@ -89,9 +111,9 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   void _chooseTab(_FeedTab tab) {
-    HapticFeedback.selectionClick();
     // Tapping the tab you are already on brings its list back to the top.
     if (tab == _tab && _scroll.hasClients) {
+      _showComposeButton(true);
       if (MediaQuery.disableAnimationsOf(context)) {
         _scroll.jumpTo(0);
       } else {
@@ -212,14 +234,30 @@ class _FeedScreenState extends State<FeedScreen> {
             floatingActionButton:
                 !boardSnapshot.hasData || boards.isEmpty || !_showCompose
                 ? null
-                : FloatingActionButton(
-                    key: const ValueKey('compose'),
-                    tooltip: '글쓰기',
-                    shape: const CircleBorder(),
-                    elevation: 2,
-                    backgroundColor: CampusColors.primary,
-                    onPressed: () => _compose(boards, board ?? byId[_filter]),
-                    child: const CampusIcon('compose'),
+                // Shrinking in place keeps the hidden button from landing on
+                // the bottom navigation, which sliding it down would do.
+                : AnimatedScale(
+                    scale: _composeVisible ? 1 : 0,
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: IgnorePointer(
+                      ignoring: !_composeVisible,
+                      child: ExcludeSemantics(
+                        excluding: !_composeVisible,
+                        child: FloatingActionButton(
+                          key: const ValueKey('compose'),
+                          tooltip: '글쓰기',
+                          shape: const CircleBorder(),
+                          elevation: 2,
+                          backgroundColor: CampusColors.primary,
+                          onPressed: () =>
+                              _compose(boards, board ?? byId[_filter]),
+                          child: const CampusIcon('compose'),
+                        ),
+                      ),
+                    ),
                   ),
             bottomNavigationBar: _isHome ? _navigation() : null,
             body: _body(boardSnapshot, postSnapshot, byId),
@@ -402,59 +440,80 @@ class _FeedScreenState extends State<FeedScreen> {
     Widget? empty,
   }) {
     final indexById = {for (final (i, post) in posts.indexed) post.id: i + 1};
+    // Only posts this list has not shown yet animate in: the first screenful
+    // staggers once, a new post fades in, and scrolling back never replays.
+    final listKey = _tab == _FeedTab.latest ? 'feed-list' : 'feed-${_tab.name}';
+    final firstLoad = !_shown.containsKey(listKey);
+    final shown = _shown.putIfAbsent(listKey, () => {});
+    final entering = {
+      for (final (i, post) in posts.take(6).indexed)
+        if (!shown.contains(post.id)) post.id: i,
+    };
+    shown.addAll(posts.map((post) => post.id));
     // The horizontal inset lives on each row instead of the list, so the filter
     // chips can scroll edge to edge; the bottom adds the system bar's height.
     const side = EdgeInsets.symmetric(horizontal: 16);
-    return Scrollbar(
-      controller: _scroll,
-      child: ListView.builder(
-        key: ValueKey(
-          _tab == _FeedTab.latest ? 'feed-list' : 'feed-${_tab.name}',
-        ),
+    return NotificationListener<UserScrollNotification>(
+      onNotification: _onUserScroll,
+      child: Scrollbar(
         controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(
-          top: 16,
-          bottom:
-              (_showCompose ? 88 : 16) + MediaQuery.paddingOf(context).bottom,
-        ),
-        itemCount: posts.isEmpty && empty != null ? 2 : posts.length + 1,
-        findChildIndexCallback: (key) =>
-            key is ValueKey<String> ? indexById[key.value] : null,
-        itemBuilder: (context, index) {
-          if (index == 0) {
+        child: ListView.builder(
+          key: ValueKey(listKey),
+          controller: _scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.only(
+            top: 16,
+            bottom:
+                (_showCompose ? 88 : 16) + MediaQuery.paddingOf(context).bottom,
+          ),
+          itemCount: posts.isEmpty && empty != null ? 2 : posts.length + 1,
+          findChildIndexCallback: (key) =>
+              key is ValueKey<String> ? indexById[key.value] : null,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  bottom: 8,
+                  left: fullBleedHeader ? 0 : 16,
+                  right: fullBleedHeader ? 0 : 16,
+                ),
+                child: header,
+              );
+            }
+            if (posts.isEmpty) return Padding(padding: side, child: empty);
+            final post = posts[index - 1];
+            final board =
+                byId[post.boardId] ??
+                widget.board ??
+                Board(id: post.boardId, name: '게시판', description: '');
+            final order = entering[post.id];
             return Padding(
-              padding: EdgeInsets.only(
-                bottom: 8,
-                left: fullBleedHeader ? 0 : 16,
-                right: fullBleedHeader ? 0 : 16,
+              key: ValueKey(post.id),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: CampusEntrance(
+                enabled: order != null,
+                delay: Duration(
+                  milliseconds: firstLoad ? 40 * (order ?? 0) : 0,
+                ),
+                child: PostCard(
+                  key: ValueKey('post-${post.id}'),
+                  board: board,
+                  post: post,
+                  repository: widget.services.repository,
+                  bookmarked: _bookmarks.hasPost(post.id),
+                  showPhoto: showPhotos,
+                  onBookmark: () => _bookmarks.togglePost(post.id),
+                  onMenu: () => openPostReport(
+                    context,
+                    widget.services.repository,
+                    post.id,
+                  ),
+                  onOpen: () => _openPost(board, post, showPhoto: showPhotos),
+                ),
               ),
-              child: header,
             );
-          }
-          if (posts.isEmpty) return Padding(padding: side, child: empty);
-          final post = posts[index - 1];
-          final board =
-              byId[post.boardId] ??
-              widget.board ??
-              Board(id: post.boardId, name: '게시판', description: '');
-          return Padding(
-            key: ValueKey(post.id),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: PostCard(
-              key: ValueKey('post-${post.id}'),
-              board: board,
-              post: post,
-              repository: widget.services.repository,
-              bookmarked: _bookmarks.hasPost(post.id),
-              showPhoto: showPhotos,
-              onBookmark: () => _bookmarks.togglePost(post.id),
-              onMenu: () =>
-                  openPostReport(context, widget.services.repository, post.id),
-              onOpen: () => _openPost(board, post, showPhoto: showPhotos),
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -708,6 +767,7 @@ class _LoadingFeedState extends State<_LoadingFeed>
 const _headingStyle = TextStyle(
   fontSize: 18,
   height: 26 / 18,
+  letterSpacing: -0.3,
   fontWeight: FontWeight.w600,
 );
 const _metaStyle = TextStyle(

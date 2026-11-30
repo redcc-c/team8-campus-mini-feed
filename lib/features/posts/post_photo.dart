@@ -7,6 +7,9 @@ int postPhotoCount(FeedPost post, {required bool showSample}) =>
     ? post.photos.length
     : (showSample && post.photoAsset != null ? 1 : 0);
 
+/// Shared by the feed thumbnail and the detail photo so one flies into the other.
+Object postPhotoHeroTag(FeedPost post) => 'post-photo-${post.id}';
+
 Widget postPhoto(
   FeedPost post,
   int index, {
