@@ -71,6 +71,8 @@ final campusTheme = ThemeData(
       color: CampusColors.ink,
       fontSize: 22,
       height: 30 / 22,
+      // Large type reads loose; tighten it slightly while body text stays at 0.
+      letterSpacing: -0.4,
       fontWeight: FontWeight.w700,
     ),
   ),

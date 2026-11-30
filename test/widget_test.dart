@@ -6,6 +6,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('compose button steps aside while scrolling down the feed', (
+    tester,
+  ) async {
+    final repository = DemoCommunityRepository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(
+      CampusApp(
+        services: AppServices(
+          repository: repository,
+          correction: const UnavailableCorrectionService(),
+          isDemo: true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    bool composeTappable() =>
+        tester
+            .widget<AnimatedScale>(
+              find.ancestor(
+                of: find.byKey(const ValueKey('compose')),
+                matching: find.byType(AnimatedScale),
+              ),
+            )
+            .scale ==
+        1;
+
+    expect(composeTappable(), isTrue);
+    await tester.drag(
+      find.byKey(const ValueKey('feed-list')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    expect(composeTappable(), isFalse);
+    await tester.drag(
+      find.byKey(const ValueKey('feed-list')),
+      const Offset(0, 100),
+    );
+    await tester.pumpAndSettle();
+    expect(composeTappable(), isTrue);
+  });
+
   testWidgets('latest feed -> filter -> compose -> new post -> detail', (
     tester,
   ) async {
