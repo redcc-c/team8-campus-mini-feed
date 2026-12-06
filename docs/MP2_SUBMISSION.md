@@ -79,7 +79,7 @@ flutter pub get
 flutter devices
 ```
 
-`app/.env`의 빈 설정값을 채운 뒤 두 터미널에서 각각 실행합니다. 아래 ID는 예시이며 `flutter devices`에 표시된 실제 ID로 바꿉니다.
+현재 위치는 `app/`이므로 이 폴더의 `.env`에 빈 설정값을 채운 뒤 두 터미널에서 각각 실행합니다. 아래 ID는 예시이며 `flutter devices`에 표시된 실제 ID로 바꿉니다.
 
 ```powershell
 # 터미널 A, app/ 폴더
