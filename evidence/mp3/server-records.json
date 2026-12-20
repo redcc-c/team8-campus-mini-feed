@@ -1,0 +1,45 @@
+{
+  "environment": "Firebase Emulator Suite (local)",
+  "projectId": "demo-team8-campus",
+  "capturedAt": "2026-12-11T22:29:59.113482+09:00",
+  "deviceA": "Pixel_6 / API 37",
+  "deviceB": "MP3_Pixel_6_B / API 37",
+  "post": {
+    "id": "7BCzrDcnwFlklLnvEJeQ",
+    "boardId": "free",
+    "authorId": "yEEbG3xUhvVcmJBbhZkRR5MyAeQn",
+    "title": "MP3 상호작용 확인",
+    "content": "두 기기의 공감과 댓글 동기화를 확인하는 가상 게시글입니다.",
+    "createdAt": "2026-12-11T13:25:55.697Z"
+  },
+  "likes": [
+    {
+      "id": "exVeEqdpeaALcTDxsP3SmRS6ir9y",
+      "userId": "exVeEqdpeaALcTDxsP3SmRS6ir9y",
+      "createdAt": "2026-12-11T13:27:42.125Z"
+    }
+  ],
+  "comments": [
+    {
+      "id": "EQH9FqhUJIAhGxwDZElh",
+      "authorId": "yEEbG3xUhvVcmJBbhZkRR5MyAeQn",
+      "content": "기기 A에서 작성한 시험 댓글입니다.",
+      "createdAt": "2026-12-11T13:26:00.817Z"
+    },
+    {
+      "id": "Ox0KXIArGvMHeqIjn0n8",
+      "authorId": "exVeEqdpeaALcTDxsP3SmRS6ir9y",
+      "content": "기기 B에서도 같은 댓글을 확인했습니다.",
+      "createdAt": "2026-12-11T13:27:43.682Z"
+    }
+  ],
+  "reports": [
+    {
+      "id": "yEEbG3xUhvVcmJBbhZkRR5MyAeQn",
+      "reason": "other",
+      "reporterId": "yEEbG3xUhvVcmJBbhZkRR5MyAeQn",
+      "details": "신고 저장 확인을 위한 가상 시험 사유입니다.",
+      "createdAt": "2026-12-11T13:26:07.187Z"
+    }
+  ]
+}

@@ -124,6 +124,13 @@ npx.cmd firebase deploy --only firestore --project YOUR_PROJECT_ID
 
 서버 동기화 캡처는 기존 Firebase 클라우드 실행 결과입니다. 작성 실패 캡처는 로컬 Firestore SDK의 `disableNetwork()`로 재현했습니다. 공감·댓글·신고 캡처는 로컬 Firebase와 Android 기기 두 대에서 확인한 결과입니다. 입력한 제목·댓글·신고 사유는 모두 가상 시험 데이터입니다.
 
+### MP3 서버 검증 기록 (JSON)
+
+MP3 제출 ZIP과 동일한 로컬 Firebase Emulator 시험 기록입니다. 각 파일의 게시글 ID로 같은 글에서 두 기기가 상호작용했는지 확인할 수 있습니다.
+
+- [서버 기록](evidence/mp3/server-records.json): 시험 종료 시 게시글, 공감 1건, 댓글 2건, 신고 1건
+- 기기별 검증 결과: [A 첫 실행](evidence/mp3/phase-a.json), [B 실행](evidence/mp3/phase-b.json), [A 재확인](evidence/mp3/phase-a2.json)
+
 ## 검사 명령과 확인 범위
 
 ```powershell
