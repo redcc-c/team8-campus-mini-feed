@@ -135,13 +135,13 @@ MP1은 [체험 모드](#체험-모드), MP2·MP3는 [로컬 Firebase 연결](#�
 
 - 조작: 기기 A가 로그인 폼 없이 피드에 들어오는지 확인합니다. A에서 `자유` 게시판에 제목 `MP2 검수 A 게시글`, 본문 `A에서 작성한 가상 검수용 게시글입니다.`를 등록합니다. B의 최신 홈에서 `전체`를 선택하고 목록을 당겨 새로고침한 후 글을 엽니다. B에서도 `MP2 검수 B 게시글`과 `B에서 작성한 가상 검수용 게시글입니다.`를 등록하고, A에서 새로고침하여 같은 글을 엽니다.
 - 기대 결과: 두 기기에서 상대 기기의 제목과 본문을 확인합니다. [로컬 관리 화면](http://127.0.0.1:4000)에서 Authentication의 익명 시험 계정과 Firestore `posts`의 작성자 UID를 비교할 수 있습니다.
-- 스크린샷: [A 작성](screenshots/sync/write-a.png), [B 조회](screenshots/sync/received-b.png), [서버 기록](screenshots/sync/posts-console.png). 기존 클라우드 검증의 A→B 자료입니다.
+- 스크린샷: 기존 클라우드 검증 [A 작성](screenshots/sync/write-a.png), [B 조회](screenshots/sync/received-b.png), [서버 기록](screenshots/sync/posts-console.png). 로컬 재검증 [B에서 A의 글 확인](screenshots/review/05_b_reads_a.png), [A에서 B의 글 확인](screenshots/review/06_a_reads_b.png).
 
 ### MP2 — 작성 실패 안내
 
 - 조작: A가 온라인 상태에서 피드에 진입하면 글쓰기에서 `자유`와 제목 `MP2 검수 오프라인`, 본문 `연결을 끊어도 작성한 시험 문장은 남습니다.`를 입력합니다. A의 비행기 모드를 켜고 Wi-Fi와 모바일 데이터가 꺼졌는지 확인한 뒤 `등록하기`를 누릅니다. 약 15초 후 화면을 확인하고 네트워크를 복구합니다.
 - 기대 결과: 앱이 종료되지 않고 실패 안내와 `다시 등록하기` 버튼이 나타납니다. 제목과 본문이 입력창에 남습니다. 네트워크를 복구하면 Firestore SDK가 대기 중이던 쓰기를 반영할 수 있습니다.
-- 스크린샷: [실패 안내](screenshots/sync/write-error.png). 이 캡처는 Firestore SDK의 `disableNetwork()`로 통신을 차단한 결과입니다.
+- 스크린샷: [비행기 모드에서 실패 안내·초안 유지](screenshots/review/07_airplane_write_error.png)와 [Android 네트워크 상태 기록](evidence/review/airplane-mode.txt). [기존 실패 안내](screenshots/sync/write-error.png)는 Firestore SDK의 `disableNetwork()`로 재현했습니다.
 
 MP2 동기화 시험은 두 기기 모두 온라인에서 진행하고, 작성 실패 시험에서는 A의 연결만 끊습니다. 제목과 본문에는 위의 가상 입력값을 사용합니다.
 
@@ -165,6 +165,7 @@ MP3 제출 ZIP과 동일한 로컬 Firebase Emulator 시험 기록입니다. 각
 
 - [서버 기록](evidence/mp3/server-records.json): 시험 종료 시 게시글, 공감 1건, 댓글 2건, 신고 1건
 - 기기별 검증 결과: [A 첫 실행](evidence/mp3/phase-a.json), [B 실행](evidence/mp3/phase-b.json), [A 재확인](evidence/mp3/phase-a2.json)
+- 최종 재검증: [로컬 서버 검증 요약](evidence/review/readme-review-summary.json)
 
 ## 검사 명령과 확인 범위
 

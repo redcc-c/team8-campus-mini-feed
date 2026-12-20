@@ -1,0 +1,14 @@
+{
+  "environment": "local Firebase Emulator",
+  "phasesPassed": [
+    "a",
+    "b",
+    "a2"
+  ],
+  "differentTestAccounts": true,
+  "finalLikes": 1,
+  "finalComments": 2,
+  "finalReports": 1,
+  "reportReason": "other",
+  "airplaneModeDraftRetained": true
+}
