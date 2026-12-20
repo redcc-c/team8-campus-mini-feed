@@ -66,6 +66,8 @@ flutter run -d emulator-5556 --dart-define=USE_FIREBASE_EMULATORS=true
 
 Android Emulator는 PC의 `10.0.2.2:9099`(Auth), `10.0.2.2:8080`(Firestore)에 연결합니다. 관리 화면은 `http://127.0.0.1:4000`입니다. Mac/Linux에서는 `npm.cmd`, `npx.cmd` 대신 `npm`, `npx`를 사용합니다.
 
+처음 검수할 때는 앱을 설치한 적 없는 시험용 Android 에뮬레이터를 사용하면 익명 세션을 새로 시작할 수 있습니다. 초기화된 Firebase Emulator 서버에 이전 시험 기기를 연결했을 때 로딩이 멈추거나 로그에 `INVALID_REFRESH_TOKEN`이 나오면, 검수 전용 기기의 **설정 → 앱 → 캠퍼스 미니 피드 → 저장공간 → 저장공간 지우기**에서 기존 세션을 초기화한 뒤 같은 `flutter run` 명령으로 다시 시작합니다. 두 기기 동기화를 확인하는 동안에는 같은 Firebase Emulator 서버를 유지합니다.
+
 ### Firebase 클라우드 연결
 
 1. Firebase에 Android 앱 `com.team8.campus_mini_feed`를 등록합니다.
