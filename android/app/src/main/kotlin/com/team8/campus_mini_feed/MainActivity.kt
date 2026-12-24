@@ -31,9 +31,15 @@ class MainActivity : FlutterActivity() {
     private var model: GenerativeModel? = null
     private var generator: GenerativeModelFutures? = null
     private var channel: MethodChannel? = null
+    private var textRecognition: TextRecognitionHandler? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        textRecognition?.close()
+        textRecognition = TextRecognitionHandler(applicationContext).also {
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "campus_mini_feed/text_recognition")
+                .setMethodCallHandler(it)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "campus_mini_feed/proofreader")
             .also { channel = it }
             .setMethodCallHandler { call, result ->
@@ -85,6 +91,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         channel = null
+        textRecognition?.close()
+        textRecognition = null
         proofreader?.close()
         proofreader = null
         model?.close()

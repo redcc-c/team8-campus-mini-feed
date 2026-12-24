@@ -8,6 +8,7 @@ import '../data/demo_repository.dart';
 import '../data/firebase_repository.dart';
 import '../features/ai/correction_service.dart';
 import '../features/ai/on_device_correction_service.dart';
+import '../features/ai/text_recognizer.dart';
 
 const emulatorProjectId = 'demo-team8-campus';
 
@@ -16,10 +17,12 @@ class AppServices {
     required this.repository,
     required this.correction,
     required this.isDemo,
+    this.textRecognizer = const MlKitTextRecognizer(),
   });
   final CommunityRepository repository;
   final CorrectionService correction;
   final bool isDemo;
+  final TextRecognizer textRecognizer;
 }
 
 Future<AppServices> bootstrap() async {
