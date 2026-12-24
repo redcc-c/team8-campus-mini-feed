@@ -49,6 +49,10 @@ class _DetailScreenState extends State<DetailScreen> {
   bool _reported = false;
   bool _commentFailed = false;
   String? _originalComment;
+  Set<String>? _initialComments;
+
+  Set<String> _seenComments(List<FeedComment> comments) =>
+      _initialComments ??= {for (final comment in comments) comment.id};
 
   @override
   void dispose() {
@@ -268,6 +272,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   style: const TextStyle(
                     fontSize: 20,
                     height: 1.5,
+                    letterSpacing: -0.3,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -281,15 +286,20 @@ class _DetailScreenState extends State<DetailScreen> {
                 const SizedBox(height: 12),
                 InkWell(
                   onTap: () => _openPhoto(0),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Semantics(
-                      label: '게시글 사진 확대',
-                      child: postPhoto(
-                        widget.post,
-                        0,
-                        width: double.infinity,
-                        fit: BoxFit.contain,
+                  // The card's thumbnail flies into this photo, so the
+                  // reader sees which picture they opened.
+                  child: Hero(
+                    tag: postPhotoHeroTag(widget.post),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Semantics(
+                        label: '게시글 사진 확대',
+                        child: postPhoto(
+                          widget.post,
+                          0,
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   ),
@@ -307,8 +317,8 @@ class _DetailScreenState extends State<DetailScreen> {
                         const SizedBox(width: 8),
                         const CampusIcon('comment'),
                         const SizedBox(width: 8),
-                        Text(
-                          '${snapshot.data?.length ?? 0}',
+                        CampusCount(
+                          snapshot.data?.length ?? 0,
                           style: _metaStyle,
                         ),
                       ],
@@ -356,24 +366,36 @@ class _DetailScreenState extends State<DetailScreen> {
                             )
                           : Column(
                               children: [
-                                for (final comment in comments) ...[
-                                  _metadata(
-                                    comment.authorId,
-                                    comment.createdAt,
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      comment.content,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 1.6,
-                                      ),
+                                for (final comment in comments)
+                                  CampusEntrance(
+                                    key: ValueKey(comment.id),
+                                    // Comments already there on open stay
+                                    // put; only ones arriving later animate.
+                                    enabled: !_seenComments(comments)
+                                        .contains(comment.id),
+                                    child: Column(
+                                      children: [
+                                        _metadata(
+                                          comment.authorId,
+                                          comment.createdAt,
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            comment.content,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              height: 1.6,
+                                            ),
+                                          ),
+                                        ),
+                                        const Divider(
+                                          color: CampusColors.border,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const Divider(color: CampusColors.border),
-                                ],
                               ],
                             ),
                     ),
@@ -410,11 +432,8 @@ class _DetailScreenState extends State<DetailScreen> {
         child: TextButton.icon(
           key: const ValueKey('like'),
           onPressed: _liking || !snapshot.hasData ? null : _toggleLike,
-          icon: CampusPop(
-            active: liked,
-            child: CampusIcon(liked ? 'heart-selected' : 'heart'),
-          ),
-          label: Text('${likes.length}', style: _metaStyle),
+          icon: CampusLikeIcon(liked: liked),
+          label: CampusCount(likes.length, style: _metaStyle),
         ),
       );
     },
@@ -430,41 +449,44 @@ class _DetailScreenState extends State<DetailScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              spacing: 8,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 128),
-                  child: OutlinedButton(
-                    onPressed: _sending
-                        ? null
-                        : _originalComment != null
-                        ? _undoCommentCorrection
-                        : widget.services.correction.isAvailable &&
-                              _comment.text.trim().isNotEmpty
-                        ? _correctComment
-                        : null,
-                    child: Text(_originalComment == null ? '교정하기' : '교정 되돌리기'),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    _commentFailed
-                        ? '댓글을 등록하지 못했어요.'
-                        : widget.services.correction.isAvailable
-                        ? '댓글을 입력하면 교정할 수 있어요.'
-                        : '댓글 교정은 준비 중이에요.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _commentFailed
-                          ? CampusColors.error
-                          : CampusColors.secondaryInk,
+            // Devices without on-device AI only see this row when a comment
+            // failed, instead of a disabled button that can never be used.
+            if (widget.services.correction.isAvailable || _commentFailed) ...[
+              Row(
+                spacing: 8,
+                children: [
+                  if (widget.services.correction.isAvailable)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 128),
+                      child: OutlinedButton(
+                        onPressed: _sending
+                            ? null
+                            : _originalComment != null
+                            ? _undoCommentCorrection
+                            : widget.services.correction.isAvailable &&
+                                  _comment.text.trim().isNotEmpty
+                            ? _correctComment
+                            : null,
+                        child: Text(
+                          _originalComment == null ? '교정하기' : '교정 되돌리기',
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      _commentFailed ? '댓글을 등록하지 못했어요.' : '댓글을 입력하면 교정할 수 있어요.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _commentFailed
+                            ? CampusColors.error
+                            : CampusColors.secondaryInk,
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
             Row(
               spacing: 8,
               children: [
