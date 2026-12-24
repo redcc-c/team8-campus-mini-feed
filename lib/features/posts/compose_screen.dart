@@ -12,6 +12,7 @@ import '../../widgets/campus_style.dart';
 import '../ai/benchmark_screen.dart';
 import '../ai/correction_service.dart';
 import '../ai/correction_sheet.dart';
+import '../ai/ocr_screen.dart';
 import '../ai/on_device_correction_service.dart';
 import '../ai/proofreader.dart';
 
@@ -207,6 +208,29 @@ class _ComposeScreenState extends State<ComposeScreen> {
     }
   }
 
+  Future<void> _openOcr() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final before = _content.text.trimRight();
+    final separator = before.isEmpty ? '' : '\n';
+    final text = await Navigator.of(context).push(
+      MaterialPageRoute<String>(
+        builder: (_) => OcrScreen(
+          recognizer: widget.services.textRecognizer,
+          maxLength: (maxPostLength - '$before$separator'.runes.length).clamp(
+            0,
+            maxPostLength,
+          ),
+        ),
+      ),
+    );
+    if (!mounted || text == null) return;
+    setState(() {
+      _content.text = '$before$separator$text';
+      _undo = null;
+      _aiNotice = '사진에서 가져온 글자를 본문에 넣었습니다. 잘못 읽은 글자가 없는지 확인해 주세요.';
+    });
+  }
+
   void _cancelCheck() => setState(() {
     _checkRun++;
     _checking = false;
@@ -280,6 +304,14 @@ class _ComposeScreenState extends State<ComposeScreen> {
         title: const Text('글쓰기'),
         leading: const CampusBackButton(),
         actions: [
+          Tooltip(
+            message: '사진에서 글자 가져오기',
+            child: TextButton(
+              key: const ValueKey('ocr-open'),
+              onPressed: _saving || _checking ? null : _openOcr,
+              child: const Text('글자 인식'),
+            ),
+          ),
           if (widget.services.correction case final OnDeviceCorrectionService ai
               when !kReleaseMode)
             IconButton(

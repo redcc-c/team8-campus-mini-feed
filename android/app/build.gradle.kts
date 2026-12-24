@@ -48,6 +48,8 @@ flutter {
     source = "../.."
 }
 dependencies {
+    // Bundled Korean OCR model: works offline from the first launch.
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     implementation("com.google.mlkit:genai-proofreading:1.0.0-beta1")
     // Prompt API is used only for countTokens, the Gemini Nano tokenizer.
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
